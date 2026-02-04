@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memoria de una Entrega - Vocación Sacerdotal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .serif { font-family: 'Playfair Display', serif; }
+        
+        .admin-only { display: none; }
+        .is-admin .admin-only { display: block; }
+        .is-admin .user-only { display: none; }
+        
+        .photo-card, .preview-item { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .drop-zone--ready {
+            border-color: #f59e0b !important;
+            background-color: #fffbeb !important;
+        }
+
+        .preview-scroll::-webkit-scrollbar { height: 6px; }
+        .preview-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        .preview-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #b45309, #d97706);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .quote-box {
+            border-left: 4px solid #f59e0b;
+        }
+    </style>
+</head>
+<body class="bg-[#fdfcf9] text-slate-900 min-h-screen">
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-2 text-amber-700 font-bold text-xl">
+                <i class="fas fa-cross"></i>
+                <span>Memoria Sacerdotal</span>
+            </div>
+            <button id="loginBtn" class="text-sm font-semibold text-slate-500 hover:text-amber-700 transition">
+                <i class="fas fa-user-shield mr-1"></i> Panel Editor
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        
+        <!-- SECCIÓN DE USUARIO (SUBIDA) -->
+        <section id="uploadSection" class="user-only mb-12">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-extrabold mb-4 serif gradient-text">Testigos de Su Amor</h1>
+                
+                <div class="max-w-2xl mx-auto mb-8 px-6 py-4 bg-white rounded-2xl shadow-sm italic text-slate-700 quote-box">
+                    "El Sacerdocio es el amor del Corazón de Jesús. Cuando veáis al sacerdote, pensad en Nuestro Señor Jesucristo."
+                    <span class="block mt-2 font-bold not-italic text-sm text-amber-600">— San Juan María Vianney</span>
+                </div>
+
+                <p class="text-slate-600 text-lg max-w-2xl mx-auto">
+                    Ayúdanos a reconstruir el camino recorrido. Sube las fotos de aquellos momentos que han marcado tu llamado y tu entrega.
+                </p>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl shadow-xl border border-slate-200 max-w-2xl mx-auto">
+                <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center transition-all cursor-pointer hover:border-amber-400 group relative bg-slate-50/50">
+                    <input type="file" id="fileInput" multiple accept="image/*" class="hidden">
+                    <div id="dropZoneIconContainer" class="bg-amber-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition duration-300 shadow-inner">
+                        <i id="dropZoneIcon" class="fas fa-dove text-3xl text-amber-600"></i>
+                    </div>
+                    <p id="dropZoneText" class="text-xl font-bold mb-1 text-slate-800">Comparte tus vivencias</p>
+                    <p id="dropZoneSubtext" class="text-slate-500 text-sm">Toca para subir las fotos (puedes seleccionar 20 o más).</p>
+                    
+                    <div id="processingOverlay" class="hidden absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center rounded-2xl z-10">
+                        <i class="fas fa-circle-notch fa-spin text-3xl text-amber-600 mb-2"></i>
+                        <p id="processingText" class="font-bold text-amber-900">Preparando recuerdos...</p>
+                    </div>
+                </div>
+
+                <div id="previewContainer" class="hidden mt-6 bg-amber-50/30 p-4 rounded-2xl border border-amber-100">
+                    <div class="flex justify-between items-center mb-3">
+                        <p class="text-xs font-bold uppercase text-amber-700 ml-1">Imágenes preparadas:</p>
+                        <button onclick="resetDropZone()" class="text-xs font-bold text-red-500 hover:underline">Limpiar todo</button>
+                    </div>
+                    <div id="previewList" class="flex gap-2 overflow-x-auto pb-2 preview-scroll"></div>
+                </div>
+
+                <div class="mt-6 space-y-4 pt-2">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-400 mb-1 ml-1">Tu Nombre</label>
+                        <input type="text" id="userName" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none transition" placeholder="¿Quién envía estas fotos?">
+                    </div>
+                    <button id="uploadBtn" class="w-full bg-amber-600 text-white px-8 py-4 rounded-xl font-bold hover:bg-amber-700 transition flex items-center justify-center gap-2 shadow-lg shadow-amber-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-hand-holding-heart"></i>
+                        <span id="uploadBtnText">¡Enviar al álbum común!</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN DE ADMINISTRADOR (GALERÍA) -->
+        <section id="adminSection" class="admin-only">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-extrabold text-slate-900 serif">Galería de Recuerdos</h2>
+                    <p id="galleryCount" class="text-slate-500 font-medium italic">Cargando galería...</p>
+                </div>
+                <div class="flex gap-2 w-full md:w-auto">
+                    <button id="logoutBtn" class="flex-1 md:flex-none bg-red-50 text-red-600 px-4 py-2 rounded-lg font-semibold hover:bg-red-100 transition">
+                        Cerrar Sesión
+                    </button>
+                </div>
+            </div>
+
+            <div id="gallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <div id="emptyState" class="col-span-full py-20 text-center text-slate-400 border-2 border-dashed border-slate-200 rounded-3xl bg-white">
+                    <i class="fas fa-church text-5xl mb-4 block"></i>
+                    <p class="text-lg font-semibold text-slate-500">Aún no hay fotos en el Sagrario...</p>
+                    <p class="text-sm italic">Invita a los hermanos a compartir su historia.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODALES Y TOASTS -->
+    <div id="loginModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
+            <h3 class="text-2xl font-bold mb-2 serif">Acceso al Sagrario</h3>
+            <p class="text-slate-500 mb-6 text-sm">Introduce la clave para gestionar los recuerdos sagrados.</p>
+            <input type="password" id="adminPassword" class="w-full px-4 py-3 rounded-xl border border-slate-200 mb-4 outline-none focus:ring-2 focus:ring-amber-600" placeholder="Clave de acceso">
+            <div class="flex gap-3">
+                <button id="closeModal" class="flex-1 py-3 font-bold text-slate-400 hover:bg-slate-100 rounded-xl transition">Volver</button>
+                <button id="confirmLogin" class="flex-1 bg-amber-600 text-white py-3 font-bold rounded-xl hover:bg-amber-700 transition">Acceder</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-2xl transition-all opacity-0 pointer-events-none z-50 text-center min-w-[220px] font-semibold border border-white/10">
+        ¡Acción realizada!
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'galeria-vocacional';
+
+        const ADMIN_PASSWORD = "12345";
+        let currentUser = null;
+
+        // Elementos UI
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewList = document.getElementById('previewList');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const userNameInput = document.getElementById('userName');
+        const gallery = document.getElementById('gallery');
+        const galleryCount = document.getElementById('galleryCount');
+
+        let selectedFilesBase64 = [];
+
+        // Auth
+        const initAuth = async () => {
+            try {
+                await signInAnonymously(auth);
+            } catch (e) { console.error("Auth error", e); }
+        };
+        initAuth();
+        onAuthStateChanged(auth, (user) => { 
+            currentUser = user; 
+            if (user) syncGallery();
+        });
+
+        // Manejo de Archivos
+        dropZone.onclick = () => fileInput.click();
+        fileInput.onchange = async (e) => {
+            const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
+            if (!files.length) return;
+
+            document.getElementById('processingOverlay').classList.remove('hidden');
+            previewList.innerHTML = '';
+            selectedFilesBase64 = [];
+
+            for (const file of files) {
+                const base64 = await new Promise(r => {
+                    const reader = new FileReader();
+                    reader.onload = () => r(reader.result);
+                    reader.readAsDataURL(file);
+                });
+                selectedFilesBase64.push(base64);
+                const thumb = document.createElement('div');
+                thumb.className = "preview-item flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-amber-200 bg-white";
+                thumb.innerHTML = `<img src="${base64}" class="w-full h-full object-cover">`;
+                previewList.appendChild(thumb);
+            }
+
+            previewContainer.classList.remove('hidden');
+            document.getElementById('processingOverlay').classList.add('hidden');
+            document.getElementById('uploadBtnText').textContent = `¡Entregar ${files.length} fotos!`;
+        };
+
+        // Subir a Firestore (Compartir con compañeros)
+        uploadBtn.onclick = async () => {
+            const name = userNameInput.value.trim();
+            if (!name || !selectedFilesBase64.length || !currentUser) return alert("Completa tu nombre y elige fotos.");
+
+            uploadBtn.disabled = true;
+            document.getElementById('processingOverlay').classList.remove('hidden');
+            document.getElementById('processingText').textContent = "Subiendo a la nube...";
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'fotos');
+                for (const src of selectedFilesBase64) {
+                    await addDoc(colRef, {
+                        src,
+                        author: name,
+                        createdAt: serverTimestamp()
+                    });
+                }
+                showToast("¡Fotos compartidas con éxito!");
+                resetDropZone();
+                userNameInput.value = "";
+            } catch (e) {
+                alert("Error al subir. Intenta de nuevo.");
+            } finally {
+                uploadBtn.disabled = false;
+                document.getElementById('processingOverlay').classList.add('hidden');
+                document.getElementById('processingText').textContent = "Preparando recuerdos...";
+            }
+        };
+
+        // Sincronizar Galería (Tiempo real)
+        function syncGallery() {
+            if (!currentUser) return;
+            const q = collection(db, 'artifacts', appId, 'public', 'data', 'fotos');
+            onSnapshot(q, (snapshot) => {
+                const photos = [];
+                snapshot.forEach(doc => photos.push({ id: doc.id, ...doc.data() }));
+                renderGallery(photos);
+            }, (err) => console.error(err));
+        }
+
+        function renderGallery(photos) {
+            const emptyState = document.getElementById('emptyState');
+            gallery.querySelectorAll('.photo-card').forEach(c => c.remove());
+            
+            galleryCount.textContent = `Se han recibido ${photos.length} fotos para el video.`;
+
+            if (photos.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                photos.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = "photo-card relative bg-white rounded-2xl overflow-hidden shadow-lg border border-slate-200 flex flex-col";
+                    card.innerHTML = `
+                        <div class="aspect-square w-full bg-slate-100">
+                            <img src="${item.src}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-3 bg-white border-t flex justify-between items-center">
+                            <div class="min-w-0">
+                                <p class="text-[10px] uppercase font-black text-amber-500 leading-none mb-1">De:</p>
+                                <p class="text-sm font-bold text-slate-800 truncate">${item.author}</p>
+                            </div>
+                            <button class="bg-red-50 text-red-500 w-8 h-8 rounded-lg flex items-center justify-center hover:bg-red-500 hover:text-white transition" 
+                                    onclick="window.deletePhoto('${item.id}')">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                    gallery.appendChild(card);
+                });
+            }
+        }
+
+        window.deletePhoto = async (id) => {
+            if (confirm("¿Eliminar esta foto permanentemente?")) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fotos', id));
+                showToast("Foto eliminada");
+            }
+        };
+
+        // Utilidades UI
+        window.resetDropZone = () => {
+            previewContainer.classList.add('hidden');
+            selectedFilesBase64 = [];
+            fileInput.value = "";
+            document.getElementById('uploadBtnText').textContent = "¡Sumar al Video Final!";
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => toast.classList.replace('opacity-100', 'opacity-0'), 3000);
+        }
+
+        // Login Admin
+        document.getElementById('loginBtn').onclick = () => document.getElementById('loginModal').classList.remove('hidden');
+        document.getElementById('closeModal').onclick = () => document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('confirmLogin').onclick = () => {
+            if (document.getElementById('adminPassword').value === ADMIN_PASSWORD) {
+                document.body.classList.add('is-admin');
+                document.getElementById('loginModal').classList.add('hidden');
+                showToast("Bienvenido, Editor");
+            } else {
+                alert("Clave incorrecta");
+            }
+        };
+        document.getElementById('logoutBtn').onclick = () => document.body.classList.remove('is-admin');
+    </script>
+</body>
+</html>
